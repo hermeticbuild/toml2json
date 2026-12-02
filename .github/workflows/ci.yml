@@ -82,6 +82,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -91,8 +95,24 @@ jobs:
         working-directory: dist
         run: sha256sum toml2json_* > SHA256.txt
 
+      - name: Package the Bazel module
+        run: |
+          python3 .github/workflows/stamp_module.py "$GITHUB_REF_NAME" > dist/MODULE.bazel
+          git archive --prefix="toml2json-${GITHUB_REF_NAME#v}/" \
+            --add-file=dist/MODULE.bazel --output="dist/toml2json-$GITHUB_REF_NAME.tar.gz" \
+            HEAD . ':!MODULE.bazel'
+
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: |
             dist/toml2json_*
+            dist/toml2json-*.tar.gz
             dist/SHA256.txt
+
+  publish:
+    needs: release
+    uses: ./.github/workflows/publish.yaml
+    with:
+      tag_name: ${{ github.ref_name }}
+    secrets:
+      BCR_PUBLISH_TOKEN: ${{ secrets.BCR_PUBLISH_TOKEN }}

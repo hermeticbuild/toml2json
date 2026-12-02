@@ -36,3 +36,16 @@ jobs:
       download_default_release_artifacts: ${{ github.event_name != 'workflow_dispatch' }}
     secrets:
       publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}
+
+  finalize:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # publish-to-bcr uploads attestations with draft: true on the GitHub release.
+      - name: Publish the attested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: gh release edit --repo "$GITHUB_REPOSITORY" --draft=false -- "$TAG_NAME"

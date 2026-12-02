@@ -4,16 +4,98 @@ on:
   push:
     branches:
       - master
+    tags:
+      - "v*.*.*"
   pull_request:
     branches:
       - master
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Build
+      - name: Build Linux, macOS, and Windows binaries
         run: .github/workflows/build_release.sh
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: bazel-binaries
+          path: toml2json_*
+          if-no-files-found: error
+
+  bsd:
+    name: Build on ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: freebsd
+            version: "15.1"
+          - os: netbsd
+            version: "11.0"
+          - os: openbsd
+            version: "8.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: ${{ matrix.os }}
+          version: ${{ matrix.version }}
+          shell: sh
+
+      - name: Build and smoke-test the native binary
+        shell: cpa.sh {0}
+        run: |
+          set -eu
+          case "$(uname -s)" in
+            FreeBSD) sudo pkg install -y rust ;;
+            NetBSD) sudo pkgin -y install rust ;;
+            OpenBSD) sudo pkg_add rust ;;
+          esac
+          export PATH="/usr/pkg/bin:/usr/local/bin:$PATH"
+          export CARGO_PROFILE_RELEASE_LTO=fat
+          export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+          export CARGO_PROFILE_RELEASE_STRIP=symbols
+          export CARGO_PROFILE_RELEASE_PANIC=abort
+          cargo build --release --locked
+          printf 'z = 1\na = 2\n' > smoke.toml
+          test "$(target/release/toml2json smoke.toml)" = '{"z":1,"a":2}'
+          rm smoke.toml
+          cp target/release/toml2json "toml2json_${{ matrix.os }}_amd64"
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: ${{ matrix.os }}-binary
+          path: toml2json_${{ matrix.os }}_amd64
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build, bsd]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Calculate release checksums
+        working-directory: dist
+        run: sha256sum toml2json_* > SHA256.txt
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            dist/toml2json_*
+            dist/SHA256.txt

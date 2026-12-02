@@ -1,7 +1,5 @@
 set -eux
 
-#bazel build --remote_header=x-buildbuddy-api-key="$BUILDBUDDY_API_KEY" //:for_all_platforms
-# Windows cross-compilation doesn't work with current toolchains...
 bazel build //:for_all_platforms
 
 copy_out() {

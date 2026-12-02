@@ -8,7 +8,7 @@ name = "toml2json"
 path = "src/main.rs"
 
 [dependencies]
-toml = {version = "0.9", default-features = false, features = ["parse", "serde"]}
+toml = {version = "0.9", default-features = false, features = ["parse", "serde", "fast_hash"]}
 serde_json = {version = "1", default-features = false, features = ["alloc", "std"]}
 serde-transcode = { version = "1", default-features = false }
 

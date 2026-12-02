@@ -12,7 +12,6 @@ Use `toml.decode_file(ctx, path)` to parse TOML files in repository rules and
 module extensions. It returns the document as a Starlark dictionary.
 
 This example converts your project's `Cargo.toml` to `@manifest//:manifest.json`.
-It assumes a checkout of `toml2json` at `../toml2json`.
 
 Create `manifest_repo.bzl` in your project.
 
@@ -42,11 +41,6 @@ Add the dependency and repository rule to `MODULE.bazel`.
 
 ```starlark
 bazel_dep(name = "toml2json", version = "0.0.28")
-
-local_path_override(
-    module_name = "toml2json",
-    path = "../toml2json",
-)
 
 manifest_repo = use_repo_rule("//:manifest_repo.bzl", "manifest_repo")
 

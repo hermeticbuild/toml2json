@@ -10,9 +10,9 @@ rust_binary(
         "//conditions:default": [],
     }),
     deps = [
-        "@crates//:serde-transcode",
-        "@crates//:serde_json",
-        "@crates//:toml",
+        "@crates//serde-transcode",
+        "@crates//serde_json",
+        "@crates//toml",
     ],
 )
 

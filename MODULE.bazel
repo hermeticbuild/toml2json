@@ -1,25 +1,13 @@
+bazel_dep(name = "platforms", version = "1.1.0")
+
 bazel_dep(name = "bazel_lib", version = "3.2.2")
-bazel_dep(name = "platforms", version = "1.0.0")
-bazel_dep(name = "rules_cc", version = "0.2.17")
-bazel_dep(name = "llvm", version = "0.7.7")
-bazel_dep(name = "rules_rs", version = "0.0.69")
-# Can drop windows_support once @llvm has a bumped version!
-bazel_dep(name = "windows_support", version = "0.2.0")
+bazel_dep(name = "llvm", version = "0.8.27")
+bazel_dep(name = "rules_cc", version = "0.2.25")
+bazel_dep(name = "rules_rs", version = "0.2.5")
+bazel_dep(name = "windows_support", version = "0.4.1")
 
-# TODO(archangelx360): remove once https://github.com/hermeticbuild/hermetic-llvm/pull/187 is merged
-archive_override(
-    module_name = "llvm",
-    integrity = "sha256-2t00C9DpjLPoGw7JZieH5NLzBCUa0t32QhHKSUMasI8=",
-    strip_prefix = "toolchains_llvm_bootstrapped-85d29dc776702879eb9cbcbe560428df7fd24e64",
-    urls = ["https://github.com/ArchangelX360/toolchains_llvm_bootstrapped/archive/85d29dc776702879eb9cbcbe560428df7fd24e64.tar.gz"],
-)
-
-# TODO(archangelx360): remove once https://github.com/bazelbuild/rules_cc/pull/561 is merged
-archive_override(
-    module_name = "rules_cc",
-    integrity = "sha256-yLVbuU8I/7wTSmCifWYUqY45Q5aMRqWZkkkX6uXaFio=",
-    strip_prefix = "rules_cc-cb995b18db7c855fe95cacf0a0e84fda8c58725d",
-    urls = ["https://github.com/ArchangelX360/rules_cc/archive/cb995b18db7c855fe95cacf0a0e84fda8c58725d.tar.gz"],
+register_toolchains(
+    "@llvm//toolchain:all",
 )
 
 rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
@@ -32,12 +20,17 @@ toolchains.toolchain(
 )
 use_repo(toolchains, "default_rust_toolchains")
 
-register_toolchains("@default_rust_toolchains//:all")
+register_toolchains(
+    "@default_rust_toolchains//:all",
+)
 
 crate = use_extension("@rules_rs//rs:extensions.bzl", "crate")
 crate.from_cargo(
+    name = "crates",
     cargo_lock = "//:Cargo.lock",
     cargo_toml = "//:Cargo.toml",
+    incompatible_no_root_alias_targets = True,
+    incompatible_no_root_crate_data = True,
     platform_triples = [
         "aarch64-apple-darwin",
         "x86_64-apple-darwin",

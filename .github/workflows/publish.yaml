@@ -1,0 +1,38 @@
+name: Publish to BCR
+
+on:
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
+    secrets:
+      BCR_PUBLISH_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag with an attested archive
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  attestations: write
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    uses: bazel-contrib/publish-to-bcr/.github/workflows/publish.yaml@v1.2.0
+    with:
+      tag_name: ${{ inputs.tag_name }}
+      # Manual retries can use updated .bcr templates from the selected ref.
+      templates_ref: ${{ github.sha }}
+      registry_fork: hermeticbuild/bazel-central-registry
+      draft: false
+      attest: true
+      # Manual retries fetch the archive and its attestation from the GitHub release.
+      download_default_release_artifacts: ${{ github.event_name != 'workflow_dispatch' }}
+    secrets:
+      publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}

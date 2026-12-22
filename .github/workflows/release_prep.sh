@@ -5,7 +5,7 @@ tag=$1
 
 # release_ruleset downloads each build artifact into its own directory.
 mkdir dist
-cp bazel-binaries/toml2json_* freebsd-binary/toml2json_* openbsd-binary/toml2json_* dist/
+cp bazel-binaries/toml2json_* *-binary/toml2json_* dist/
 (cd dist && shasum -a 256 toml2json_* > SHA256.txt)
 
 python3 .github/workflows/stamp_module.py "$tag" > dist/MODULE.bazel

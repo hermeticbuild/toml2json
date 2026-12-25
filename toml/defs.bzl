@@ -11,7 +11,10 @@ def _host_binary():
         ("windows", "x86_64", "windows_amd64"),
         ("windows", "aarch64", "windows_arm64"),
         ("freebsd", "x86_64", "freebsd_amd64"),
+        ("freebsd", "aarch64", "freebsd_arm64"),
+        ("netbsd", "x86_64", "netbsd_amd64"),
         ("openbsd", "x86_64", "openbsd_amd64"),
+        ("openbsd", "aarch64", "openbsd_arm64"),
     ]:
         if "@platforms//os:" + os in HOST_CONSTRAINTS and "@platforms//cpu:" + cpu in HOST_CONSTRAINTS:
             return Label("@toml2json_%s//file:downloaded" % platform)

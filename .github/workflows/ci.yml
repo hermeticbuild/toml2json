@@ -30,7 +30,7 @@ jobs:
           if-no-files-found: error
 
   bsd:
-    name: Build on ${{ matrix.os }}
+    name: Build on ${{ matrix.os }} ${{ matrix.arch }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -38,8 +38,19 @@ jobs:
         include:
           - os: freebsd
             version: "15.1"
+            arch: amd64
+          - os: freebsd
+            version: "15.1"
+            arch: arm64
           - os: openbsd
             version: "8.0"
+            arch: amd64
+          - os: openbsd
+            version: "8.0"
+            arch: arm64
+          - os: netbsd
+            version: "10.1"
+            arch: amd64
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +58,7 @@ jobs:
         with:
           operating_system: ${{ matrix.os }}
           version: ${{ matrix.version }}
+          architecture: ${{ matrix.arch == 'amd64' && 'x86-64' || 'arm64' }}
           shell: sh
 
       - name: Build and smoke-test the native binary
@@ -56,6 +68,7 @@ jobs:
           case "$(uname -s)" in
             FreeBSD) sudo pkg install -y rust ;;
             OpenBSD) sudo pkg_add rust ;;
+            NetBSD) sudo pkgin -y install rust ;;
           esac
           export PATH="/usr/pkg/bin:/usr/local/bin:$PATH"
           export CARGO_PROFILE_RELEASE_LTO=fat
@@ -66,13 +79,13 @@ jobs:
           printf 'a = 1\n' > smoke.toml
           test "$(target/release/toml2json smoke.toml)" = '{"a":1}'
           rm smoke.toml
-          cp target/release/toml2json "toml2json_${{ matrix.os }}_amd64"
+          cp target/release/toml2json "toml2json_${{ matrix.os }}_${{ matrix.arch }}"
 
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: ${{ matrix.os }}-binary
-          path: toml2json_${{ matrix.os }}_amd64
+          name: ${{ matrix.os }}-${{ matrix.arch }}-binary
+          path: toml2json_${{ matrix.os }}_${{ matrix.arch }}
           if-no-files-found: error
 
   release:
